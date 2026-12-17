@@ -8,6 +8,8 @@ SANDBOX_WS_URL = "wss://api-realtime-sandbox.p2pquake.net/v2/ws"
 SANDBOX_HISTORY_URL = "https://api-v2-sandbox.p2pquake.net/v2/history"
 JMA_TSUNAMI_URL = "https://api.p2pquake.net/v2/jma/tsunami"
 SANDBOX_JMA_TSUNAMI_URL = "https://api-v2-sandbox.p2pquake.net/v2/jma/tsunami"
+GSI_REVERSE_URL = "https://mreversegeocoder.gsi.go.jp/reverse-geocoder/LonLatToAddress"
+GSI_TIMEOUT = 10  # seconds
 TSUNAMI_FETCH_MIN_INTERVAL = 60  # /jma allows 10 requests/min
 
 EVENT_MESSAGE = "p2pquake_message"
