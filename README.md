@@ -81,6 +81,62 @@ hours_to_show: 24
 
 点は受け取ってから 24 時間で消えます（オプションで 1〜168 時間）。震度速報（震源が無い）は点になりません。
 
+## 見る場所（v0.7）
+
+自宅・実家など「見る場所」を何件でも登録でき、場所ごとに次のエンティティができます（場所ごとに 1 つのデバイス）。
+使い方（鳴らす・知らせる・照明を点けるなど）は自動化で決めてください。
+
+**足し方:** 設定 → デバイスとサービス → P2P地震情報 → 「見る場所を追加」。名前・ゾーン（距離を測る中心）・緊急地震速報の対象とする区域
+（細分区域〔例「熊本県天草・芦北」〕か府県予報区〔例「熊本」〕、複数可）を選びます。区域を選ばなければ、距離とイベントだけが作られます。後から変更・削除できます。
+
+| エンティティ | 状態 | 主な属性 |
+|---|---|---|
+| 二値センサー「緊急地震速報の対象」 | 選んだ区域を含む緊急地震速報（警報）を受けてから 180 秒、または取消・続報で外れるまで on | `event_id`・`matched`（一致した区域）・`arrival_time`（主要動の到達予測時刻） |
+| センサー「予想震度」 | `none`・`unknown`・`0`〜`4`・`5-`・`5+`・`6-`・`6+`・`7`（画面では「震度5弱」など） | `scale_from`・`scale_to`（数値の段階: 45＝5弱、50＝5強、55＝6弱、60＝6強、70＝7）・`arrival_time`・`kind_code`・`event_id` |
+| センサー「震源までの距離」（km） | ゾーンの中心から、最新の緊急地震速報か地震情報の震源まで | `source`（`eew`/`quake`）・`hypocenter`・`magnitude`・`max_scale`・`time`・`event_id` |
+| イベント「地震」 | 出来事ごとに発火: `eew`（緊急地震速報の 1 報ごと、場所の区域に関係なく）・`eew_cancel`・`quake`（震源のある地震情報の 1 通ごと） | `in_target`・`scale_from`・`scale_to`・`arrival_time`・`distance_km`・`hypocenter`・`magnitude`・`max_scale`・`issue_type`・`first`（その地震で最初の通か）・`event_id` |
+
+- 緊急地震速報のテスト電文、再起動・再接続時の取り直し、前回の状態では「対象」「予想震度」「イベント」は動きません。
+- 震源が仮定震源要素の緊急地震速報では距離を更新しません。緊急地震速報が取り消されたら、距離は直前の地震情報の値に戻ります。
+- 1 回の地震で地震情報は 2〜3 通出ます。地震ごとに 1 回だけ動かすには `first` で絞ってください。距離のセンサーの数値のトリガーは「しきい値をまたいだとき」しか動かないので、出来事ごとに動かす自動化はイベントを使ってください。
+- ゾーンを消すと距離は「利用不可」になります。
+- 区域の表は気象庁「[緊急地震速報や震度情報で用いる区域の名称](https://www.jma.go.jp/jma/kishou/know/jishin/joho/shindo-name.html)」から作っています（`tools/build_eew_areas.py`）。
+
+例（場所の名前を「Home」、言語を英語にしたときの entity_id。実際の entity_id は場所の名前と言語で変わります）:
+
+```yaml
+# automation
+alias: 予想震度が5弱以上なら通知
+triggers:
+  - trigger: state
+    entity_id: sensor.home_predicted_intensity
+    to: ["5-", "5+", "6-", "6+", "7"]
+actions:
+  - action: notify.notify
+    data:
+      message: >-
+        緊急地震速報: 予想震度 {{ states('sensor.home_predicted_intensity') }}
+        到達予測 {{ state_attr('sensor.home_predicted_intensity', 'arrival_time') }}
+```
+
+```yaml
+# automation
+alias: 100 km 以内の地震で照明を点ける
+triggers:
+  - trigger: state
+    entity_id: event.home_earthquake
+conditions:
+  - condition: template
+    value_template: >-
+      {{ trigger.to_state.attributes.event_type == 'quake'
+         and trigger.to_state.attributes.first
+         and (trigger.to_state.attributes.distance_km or 99999) < 100 }}
+actions:
+  - action: light.turn_on
+    target:
+      entity_id: light.living_room
+```
+
 ## オプション
 
 - **サンドボックスに接続する:** P2P の試験用の配信（2023 年の電文を約 30 秒ごと、10 分で切断）に切り替えます。動作確認用です。

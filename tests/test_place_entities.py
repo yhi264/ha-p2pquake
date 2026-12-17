@@ -72,6 +72,8 @@ async def test_place_entities_created(hass, setup_place):
     entry, sub_id = setup_place
     e = ids(hass, sub_id)
     assert all(e.values())
+    # README の例が使う entity_id（英語・場所の名前 Home）
+    assert e["scale"] == "sensor.home_predicted_intensity" and e["event"] == "event.home_earthquake"
     reg = er.async_get(hass)
     devices = {reg.async_get(v).device_id for v in e.values()}
     assert len(devices) == 1
