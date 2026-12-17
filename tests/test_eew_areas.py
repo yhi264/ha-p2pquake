@@ -24,3 +24,28 @@ def test_real_eew_names_are_in_table():
 
 def test_known_example():
     assert "熊本県天草・芦北" in load_eew_areas()["熊本"]
+
+
+def test_city_table_covers_all_areas():
+    from custom_components.p2pquake.eew_areas import load_city_areas
+
+    cities = load_city_areas()
+    all_areas = {a for v in load_eew_areas().values() for a in v}
+    assert len(cities) >= 1800
+    assert {a for v in cities.values() for a in v} == all_areas
+
+
+def test_known_cities():
+    from custom_components.p2pquake.eew_areas import load_city_areas
+
+    cities = load_city_areas()
+    assert cities["13101"] == ["東京都２３区"]
+    assert cities["43101"] == ["熊本県熊本"]
+
+
+def test_split_city():
+    from custom_components.p2pquake.eew_areas import load_city_areas
+
+    all_areas = {a for v in load_eew_areas().values() for a in v}
+    split = {k: v for k, v in load_city_areas().items() if len(v) > 1}
+    assert split and all(set(v) <= all_areas for v in split.values())

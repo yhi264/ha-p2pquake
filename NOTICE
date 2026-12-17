@@ -30,3 +30,8 @@ custom_components/p2pquake/jma-eew-areas.json は、気象庁「緊急地震速�
 (https://www.jma.go.jp/jma/kishou/know/jishin/joho/shindo-name.html) をもとに、
 tools/build_eew_areas.py で府県予報区ごとの細分区域の一覧に加工して作成したものです。
 出典: 気象庁ホームページ（公共データ利用規約（第1.0版）／政府標準利用規約（第2.0版）に基づく）。
+
+custom_components/p2pquake/jma-city-areas.json は、気象庁「気象庁防災情報 XML フォーマット」のコード表
+（地震火山関連コード表、https://xml.kishou.go.jp/tec_material.html）をもとに、
+tools/build_city_areas.py で市町村コードから細分区域を引く表に加工して作成したものです。
+出典: 気象庁ホームページ（公共データ利用規約（第1.0版）／政府標準利用規約（第2.0版）に基づく）。
