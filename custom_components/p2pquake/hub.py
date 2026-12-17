@@ -7,8 +7,9 @@ from collections.abc import Callable
 
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.dispatcher import async_dispatcher_send
+from homeassistant.util import dt as dt_util
 
-from .const import EVENT_MESSAGE, SIGNAL_GEO, SIGNAL_STATUS, SIGNAL_UPDATE
+from .const import EVENT_MESSAGE, LAST_RECEIVED_MIN_INTERVAL, SIGNAL_GEO, SIGNAL_STATUS, SIGNAL_UPDATE
 from .parse import (
     parse_eew,
     parse_eew_detection,
@@ -31,6 +32,7 @@ class P2PQuakeHub:
         self._latest_time: dict[str, object] = {}
         self.connected = False
         self.last_received = None
+        self._status_sent_at = None
         self._parsers: dict[int, tuple[str, Callable[[dict], dict]]] = {
             551: ("quake", parse_quake),
             552: ("tsunami", parse_tsunami),
@@ -45,6 +47,7 @@ class P2PQuakeHub:
         if backfill:
             self.handle_backfill([msg])
             return
+        self._touch_received()
         self.hass.bus.async_fire(EVENT_MESSAGE, msg)
         parsed = self._parse(msg)
         if parsed is None:
@@ -104,10 +107,20 @@ class P2PQuakeHub:
         async_dispatcher_send(self.hass, SIGNAL_UPDATE.format(self.entry_id), kind, data, backfill)
         async_dispatcher_send(self.hass, SIGNAL_GEO.format(self.entry_id), kind, data, backfill)
 
+    def _touch_received(self) -> None:
+        """受信の時刻を更新し、接続状態のセンサーへは 60 秒に 1 回まで配る（記録を増やしすぎない）。"""
+        now = dt_util.utcnow()
+        self.last_received = now
+        sent = self._status_sent_at
+        if sent is None or (now - sent).total_seconds() >= LAST_RECEIVED_MIN_INTERVAL:
+            self._status_sent_at = now
+            async_dispatcher_send(self.hass, SIGNAL_STATUS.format(self.entry_id), self.connected, now)
+
     @callback
     def set_status(self, connected: bool, last_received=None) -> None:
         """接続状態の変化を配る。"""
         self.connected = connected
+        self._status_sent_at = dt_util.utcnow()
         if last_received is not None:
             self.last_received = last_received
         async_dispatcher_send(

@@ -122,3 +122,43 @@ async def test_v05_state_not_restored(hass, fake_client):
     s = hass.states.get("sensor.p2p_eew_jp")
     assert s.state == "unknown" and "detection_type" not in s.attributes
     assert hass.states.get("sensor.p2p_tsunami_jp").state == "unknown"
+
+
+async def test_last_received_updates_on_messages(hass, setup_entry, freezer):
+    """受信のたびに last_received を更新する（書き込みは 60 秒に 1 回まで）。"""
+    from datetime import timedelta
+
+    from homeassistant.util import dt as dt_util
+
+    hub = setup_entry.runtime_data.hub
+    hub.set_status(True, dt_util.utcnow())
+    await hass.async_block_till_done()
+    first = hass.states.get("sensor.p2p_connection_status_sensor").attributes["last_received"]
+    msg = {"id": "x1", "code": 555, "time": "2026/12/18 00:00:00.000"}
+    freezer.tick(timedelta(seconds=61))
+    hub.handle(msg, False)
+    await hass.async_block_till_done()
+    second = hass.states.get("sensor.p2p_connection_status_sensor").attributes["last_received"]
+    assert second == dt_util.utcnow() and second != first
+    freezer.tick(timedelta(seconds=10))
+    hub.handle({**msg, "id": "x2"}, False)
+    await hass.async_block_till_done()
+    assert hass.states.get("sensor.p2p_connection_status_sensor").attributes["last_received"] == second
+
+
+def test_restored_time_attributes_are_datetimes():
+    """前回の属性の日時（入れ子を含む）は datetime に戻す。日時でない文字列はそのまま。"""
+    from datetime import datetime
+
+    from custom_components.p2pquake.entity import P2PQuakeEntity
+
+    last = State("sensor.p2p_eew_jp", "x", {
+        "origin_time": "2026-11-19T02:22:25+09:00",
+        "areas": [{"name": "熊本県熊本", "arrival_time": "2026-11-19T02:22:28+09:00"}],
+        "hypocenter": "熊本県天草・芦北地方",
+        "issue_time": None,
+    })
+    attrs = P2PQuakeEntity.restored_attrs(last)
+    assert isinstance(attrs["origin_time"], datetime)
+    assert isinstance(attrs["areas"][0]["arrival_time"], datetime)
+    assert attrs["hypocenter"] == "熊本県天草・芦北地方" and attrs["issue_time"] is None

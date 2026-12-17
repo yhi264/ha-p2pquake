@@ -8,6 +8,7 @@ from homeassistant.core import State, callback
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.restore_state import RestoreEntity
+from homeassistant.util import dt as dt_util
 
 from .const import CONF_SANDBOX, DOMAIN, SIGNAL_UPDATE
 
@@ -31,6 +32,22 @@ _HA_ATTRS = {
     "supported_features",
     "endpoint",
 }
+
+# Attribute keys holding datetimes (also inside lists of dicts); restored from ISO strings
+_TIME_KEYS = {"time", "issue_time", "origin_time", "arrival_time", "message_time", "started_at", "updated_at"}
+
+
+def _revive_times(value: Any, key: str | None = None) -> Any:
+    """前回の属性で文字列になった日時を datetime に戻す（入れ子の dict・list も）。"""
+    if isinstance(value, dict):
+        return {k: _revive_times(v, k) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_revive_times(v, key) for v in value]
+    if key in _TIME_KEYS and isinstance(value, str):
+        parsed = dt_util.parse_datetime(value)
+        return parsed if parsed is not None else value
+    return value
+
 
 # Keys of parsed dicts that are not exposed as attributes
 _HIDDEN_KEYS = {"id", "summary"}
@@ -99,7 +116,7 @@ class P2PQuakeEntity(RestoreEntity):
 
     @staticmethod
     def restored_attrs(last: State) -> dict[str, Any]:
-        return {k: v for k, v in last.attributes.items() if k not in _HA_ATTRS}
+        return {k: _revive_times(v, k) for k, v in last.attributes.items() if k not in _HA_ATTRS}
 
     def _restore(self, last: State) -> None:
         """前回の状態と属性を戻す（サブクラスで状態の型に合わせる）。"""
