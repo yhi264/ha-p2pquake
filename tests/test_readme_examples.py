@@ -1,4 +1,4 @@
-"""README の「見る場所」の自動化の例が、HA の自動化として正しいこと。"""
+"""README の「地点」の自動化の例が、HA の自動化として正しいこと。"""
 
 import pathlib
 import re
@@ -12,7 +12,7 @@ README = pathlib.Path(__file__).resolve().parents[1] / "README.md"
 
 def place_examples() -> list[dict]:
     text = README.read_text(encoding="utf-8")
-    section = text.split("## 見る場所", 1)[1].split("\n## ", 1)[0]
+    section = text.split("## 地点", 1)[1].split("\n## ", 1)[0]
     blocks = re.findall(r"```yaml\n(# automation\n.*?)```", section, re.S)
     return [yaml.safe_load(b) for b in blocks]
 

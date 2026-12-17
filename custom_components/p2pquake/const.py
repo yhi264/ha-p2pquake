@@ -25,6 +25,7 @@ CONF_PREFS = "prefs"
 SIGNAL_PLACE = "p2pquake_place_{}_{}"
 DATA_EEW_AREAS = "p2pquake_eew_areas"
 DATA_QUAKE_KEYS = "p2pquake_quake_keys"
+DATA_CITY_AREAS = "p2pquake_city_areas"
 CONF_MAP_HOURS = "map_hours"
 DEFAULT_MAP_HOURS = 24
 

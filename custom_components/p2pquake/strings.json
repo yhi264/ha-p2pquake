@@ -101,35 +101,63 @@
   },
   "config_subentries": {
     "place": {
-      "entry_type": "Place to watch",
+      "entry_type": "Location",
       "initiate_flow": {
-        "user": "Add a place to watch"
+        "user": "Add a location (home, family, …)"
       },
       "step": {
         "user": {
-          "title": "Add a place to watch",
-          "description": "Pick the zone used for distances, and the EEW areas (subdivisions or prefectural forecast areas) that count as this place.",
+          "title": "Add a location",
+          "description": "Register a place you want earthquake information for, such as your home. For each location you get:\n- whether an earthquake early warning covers it (on/off)\n- the predicted intensity\n- the distance from the hypocenter\n- an event fired on every earthquake (for automations)",
           "data": {
             "name": "Name",
-            "zone": "Zone",
-            "areas": "EEW subdivision areas",
-            "prefs": "EEW prefectural forecast areas"
+            "zone": "Position on the map"
+          },
+          "data_description": {
+            "name": "For example: Home",
+            "zone": "Distances are measured from this zone. For your home, keep \"Home\". For other places, create a zone first in Settings → Areas & zones."
           }
         },
         "reconfigure": {
-          "title": "Edit the place",
-          "description": "Pick the zone used for distances, and the EEW areas (subdivisions or prefectural forecast areas) that count as this place.",
+          "title": "Edit the location",
+          "description": "Change the name and position. The next screen lets you choose the EEW areas again.",
           "data": {
             "name": "Name",
-            "zone": "Zone",
-            "areas": "EEW subdivision areas",
-            "prefs": "EEW prefectural forecast areas"
+            "zone": "Position on the map"
+          },
+          "data_description": {
+            "name": "For example: Home",
+            "zone": "Distances are measured from this zone."
+          }
+        },
+        "area_method": {
+          "title": "How to choose the EEW area",
+          "description": "Choose which area this location is in. When an earthquake early warning is issued for the area, the location counts as covered.\n\n\"Look up the area\" sends the latitude and longitude of the position once to the Geospatial Information Authority of Japan (reverse geocoder) to find the municipality, and preselects its area.\n\"Choose it myself\" sends nothing.",
+          "menu_options": {
+            "area_auto": "Look up the area (sends latitude/longitude to GSI Japan)",
+            "area_manual": "Choose it myself"
+          }
+        },
+        "areas": {
+          "title": "EEW area",
+          "description": "{result}\n\nChoose the area this location is in. Without an area or prefecture, only the distance and the event are created.",
+          "data": {
+            "areas": "EEW area",
+            "prefs": "Whole prefecture"
+          },
+          "data_description": {
+            "areas": "For example: 熊本県熊本. A warning for this area turns the location's EEW target on.",
+            "prefs": "Only when you want a whole prefectural forecast area. Usually leave empty."
           }
         }
       },
       "error": {
-        "unknown_area": "Unknown subdivision area.",
-        "unknown_pref": "Unknown prefectural forecast area."
+        "unknown_area": "Unknown area. Pick one from the list.",
+        "unknown_pref": "Unknown prefecture. Pick one from the list.",
+        "lookup_network": "Could not reach GSI Japan. Please choose the area yourself.",
+        "lookup_not_found": "No municipality at this position (at sea?). Please choose the area yourself.",
+        "lookup_unknown_city": "Found the municipality but it is not in the area table. Please choose the area yourself.",
+        "lookup_no_zone": "Could not read the zone's latitude/longitude. Please choose the area yourself."
       },
       "abort": {
         "reconfigure_successful": "Saved."

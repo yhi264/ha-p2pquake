@@ -169,9 +169,9 @@ async def test_existing_entities_unchanged(hass, setup_place):
 async def test_adding_place_creates_entities(hass, setup_entry):
     hass.states.async_set("zone.home", "0", {"latitude": 32.80, "longitude": 130.71, "radius": 100})
     r = await hass.config_entries.subentries.async_init((setup_entry.entry_id, "place"), context={"source": "user"})
-    await hass.config_entries.subentries.async_configure(
-        r["flow_id"], {"name": "Home", "zone": "zone.home", "areas": [], "prefs": ["熊本"]}
-    )
+    r = await hass.config_entries.subentries.async_configure(r["flow_id"], {"name": "Home", "zone": "zone.home"})
+    r = await hass.config_entries.subentries.async_configure(r["flow_id"], {"next_step_id": "area_manual"})
+    await hass.config_entries.subentries.async_configure(r["flow_id"], {"areas": [], "prefs": ["熊本"]})
     await hass.async_block_till_done()
     (sub_id,) = setup_entry.subentries
     e = ids(hass, sub_id)
@@ -186,9 +186,9 @@ async def test_reconfigure_to_no_areas_removes_target_entities(hass, setup_place
     r = await hass.config_entries.subentries.async_init(
         (entry.entry_id, "place"), context={"source": "reconfigure", "subentry_id": sub_id}
     )
-    await hass.config_entries.subentries.async_configure(
-        r["flow_id"], {"name": "Home", "zone": "zone.home", "areas": [], "prefs": []}
-    )
+    r = await hass.config_entries.subentries.async_configure(r["flow_id"], {"name": "Home", "zone": "zone.home"})
+    r = await hass.config_entries.subentries.async_configure(r["flow_id"], {"next_step_id": "area_manual"})
+    await hass.config_entries.subentries.async_configure(r["flow_id"], {"areas": [], "prefs": []})
     await hass.async_block_till_done()
     e = ids(hass, sub_id)
     assert e["target"] is None and e["scale"] is None
