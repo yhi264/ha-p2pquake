@@ -62,10 +62,10 @@
           "2": "2",
           "3": "3",
           "4": "4",
-          "5-": "5 lower",
-          "5+": "5 upper",
-          "6-": "6 lower",
-          "6+": "6 upper",
+          "5_lower": "5 lower",
+          "5_upper": "5 upper",
+          "6_lower": "6 lower",
+          "6_upper": "6 upper",
           "7": "7"
         }
       },

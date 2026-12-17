@@ -77,7 +77,7 @@ def test_match_pref_ignores_parentheses():
 async def test_target_on_then_expires(hass, tracker, freezer):
     tracker.handle("eew", eew(KUMAMOTO_EEW), False)
     await hass.async_block_till_done()
-    assert tracker.target_on and tracker.predicted_key == "5-"
+    assert tracker.target_on and tracker.predicted_key == "5_lower"
     assert tracker.target["matched"] == ["熊本県天草・芦北"] and tracker.target["scale_from"] == 45
     await tick(hass, freezer, 181)
     assert not tracker.target_on and tracker.predicted_key == "none" and tracker.target is None
@@ -130,7 +130,7 @@ async def test_two_events_overlap(hass, tracker, freezer):
     tracker.handle("eew", eew(other), False)
     await tick(hass, freezer, 100)  # first expired at 180
     assert tracker.target_on and tracker.target["event_id"] == "20261119022399"
-    assert tracker.predicted_key == "5+"
+    assert tracker.predicted_key == "5_upper"
     await tick(hass, freezer, 100)
     assert not tracker.target_on
 
@@ -204,4 +204,4 @@ async def test_m4_predicted_is_max_of_active(hass, tracker):
     a2 = synth.eew_followup(KUMAMOTO_EEW, 2, [])  # A again: 5-
     tracker.handle("eew", eew(a2), False)
     await hass.async_block_till_done()
-    assert tracker.predicted_key == "6-" and tracker.target["event_id"] == "20261119022399"
+    assert tracker.predicted_key == "6_lower" and tracker.target["event_id"] == "20261119022399"

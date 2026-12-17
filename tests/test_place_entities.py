@@ -89,7 +89,7 @@ async def test_eew_flows_to_entities(hass, setup_place):
     assert hass.states.get(e["target"]).state == "on"
     assert hass.states.get(e["target"]).attributes["matched"] == ["熊本県天草・芦北"]
     s = hass.states.get(e["scale"])
-    assert s.state == "5-" and s.attributes["scale_from"] == 45
+    assert s.state == "5_lower" and s.attributes["scale_from"] == 45
     ev = hass.states.get(e["event"])
     assert ev.attributes["event_type"] == "eew" and ev.attributes["in_target"] is True
 

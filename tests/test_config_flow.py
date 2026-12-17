@@ -97,6 +97,7 @@ async def test_add_place_auto(hass, aioclient_mock, setup_entry):
     assert aioclient_mock.call_count == 1
     r = await hass.config_entries.subentries.async_configure(r["flow_id"], {"areas": ["熊本県熊本"], "prefs": []})
     assert r["type"] == "create_entry" and r["data"]["areas"] == ["熊本県熊本"]
+    await hass.async_block_till_done()  # let the reload finish while the fake client is patched
 
 
 async def test_add_place_auto_fails_goes_manual(hass, aioclient_mock, setup_entry):
@@ -111,6 +112,7 @@ async def test_manual_sends_nothing(hass, aioclient_mock, setup_entry):
     hass.states.async_set("zone.home", "0", ZONE)
     r = await _choose(hass, await _start(hass, setup_entry), "area_manual")
     await hass.config_entries.subentries.async_configure(r["flow_id"], {"areas": [], "prefs": []})
+    await hass.async_block_till_done()
     assert aioclient_mock.call_count == 0
 
 

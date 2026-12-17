@@ -98,7 +98,7 @@ hours_to_show: 24
 | エンティティ | 状態 | 主な属性 |
 |---|---|---|
 | 二値センサー「緊急地震速報の対象」 | 選んだ区域を含む緊急地震速報（警報）を受けてから 180 秒、または取消・続報で外れるまで on | `event_id`・`matched`（一致した区域）・`arrival_time`（主要動の到達予測時刻） |
-| センサー「予想震度」 | 対象中の報のうち、選んだ区域の予測震度（下限）が最大のもの。`none`・`unknown`・`0`〜`4`・`5-`・`5+`・`6-`・`6+`・`7`（画面では「震度5弱」など） | `scale_from`・`scale_to`（数値の段階: 45＝5弱、50＝5強、55＝6弱、60＝6強、70＝7）・`arrival_time`・`kind_code`・`event_id` |
+| センサー「予想震度」 | 対象中の報のうち、選んだ区域の予測震度（下限）が最大のもの。`none`・`unknown`・`0`〜`4`・`5_lower`・`5_upper`・`6_lower`・`6_upper`・`7`（画面では「震度5弱」など） | `scale_from`・`scale_to`（数値の段階: 45＝5弱、50＝5強、55＝6弱、60＝6強、70＝7）・`arrival_time`・`kind_code`・`event_id` |
 | センサー「震源までの距離」（km） | ゾーンの中心から、最新の緊急地震速報か地震情報の震源まで | `source`（`eew`/`quake`）・`hypocenter`・`magnitude`・`max_scale`・`time`・`event_id` |
 | イベント「地震」 | 出来事ごとに発火: `eew`（緊急地震速報の 1 報ごと、地点の地域に関係なく）・`eew_cancel`・`quake`（震源のある地震情報の 1 通ごと） | `in_target`・`scale_from`・`scale_to`・`arrival_time`・`distance_km`・`hypocenter`・`magnitude`・`max_scale`・`issue_type`・`first`（その地震で最初の通か）・`event_id` |
 
@@ -117,7 +117,7 @@ alias: 予想震度が5弱以上なら通知
 triggers:
   - trigger: state
     entity_id: sensor.home_predicted_intensity
-    to: ["5-", "5+", "6-", "6+", "7"]
+    to: ["5_lower", "5_upper", "6_lower", "6_upper", "7"]
 actions:
   - action: notify.notify
     data:
