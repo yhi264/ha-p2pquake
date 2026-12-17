@@ -1,5 +1,9 @@
 # P2P地震情報 for Home Assistant（p2pquake）
 
+[![Tests](https://github.com/yhi264/ha-p2pquake/actions/workflows/tests.yml/badge.svg)](https://github.com/yhi264/ha-p2pquake/actions/workflows/tests.yml)
+[![HACS Custom](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://hacs.xyz/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
 [P2P地震情報](https://www.p2pquake.net/) の [JSON API v2 / WebSocket API](https://www.p2pquake.net/develop/json_api_v2/) を受けて、
 地震情報・津波予報・緊急地震速報（警報）などを Home Assistant のエンティティ・イベント・地図に出すカスタム統合です。
 
