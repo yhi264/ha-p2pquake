@@ -1,6 +1,9 @@
 {
   "domain": "p2pquake",
   "name": "P2P地震情報",
+  "categories": [
+    "weather_alerts.public_warnings"
+  ],
   "codeowners": [
     "@yhi264"
   ],
@@ -11,5 +14,5 @@
   "issue_tracker": "https://github.com/yhi264/ha-p2pquake/issues",
   "requirements": [],
   "single_config_entry": true,
-  "version": "0.8.1"
+  "version": "0.8.2"
 }

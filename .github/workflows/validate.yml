@@ -27,6 +27,4 @@ jobs:
       - uses: hacs/action@main
         with:
           category: integration
-          # brands は home-assistant/brands 登録が必要（デフォルトストア要件）。
-          # カスタムリポジトリ導入には不要なため無視。公開時に brands 登録で対応。
-          ignore: brands
+          # brands: custom_components/p2pquake/brand/ の icon を使う（無視しない。hacs/default の要件）

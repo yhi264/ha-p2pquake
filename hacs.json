@@ -1,4 +1,5 @@
 {
   "name": "P2P地震情報",
+  "country": "JP",
   "homeassistant": "2026.1.0"
 }
