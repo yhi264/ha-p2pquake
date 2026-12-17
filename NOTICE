@@ -23,3 +23,10 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+---
+
+custom_components/p2pquake/jma-eew-areas.json は、気象庁「緊急地震速報や震度情報で用いる区域の名称」
+(https://www.jma.go.jp/jma/kishou/know/jishin/joho/shindo-name.html) をもとに、
+tools/build_eew_areas.py で府県予報区ごとの細分区域の一覧に加工して作成したものです。
+出典: 気象庁ホームページ（公共データ利用規約（第1.0版）／政府標準利用規約（第2.0版）に基づく）。
