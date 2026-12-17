@@ -26,6 +26,9 @@ CONF_MAP_HOURS = "map_hours"
 DEFAULT_MAP_HOURS = 24
 
 EEW_ACTIVE_SECONDS = 180
+SCALE_KEYS = {-1: "unknown", 0: "0", 10: "1", 20: "2", 30: "3", 40: "4", 45: "5-", 50: "5+", 55: "6-", 60: "6+", 70: "7"}
+PREDICTED_OPTIONS = ["none", "unknown", "0", "1", "2", "3", "4", "5-", "5+", "6-", "6+", "7"]
+QUAKE_KEYS_MAX = 200
 BACKFILL_CODES = (551, 552, 554, 556, 9611)
 SEEN_IDS_MAX = 1000
 POINTS_MAX = 100
