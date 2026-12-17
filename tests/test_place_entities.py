@@ -193,3 +193,13 @@ async def test_reconfigure_to_no_areas_removes_target_entities(hass, setup_place
     e = ids(hass, sub_id)
     assert e["target"] is None and e["scale"] is None
     assert e["distance"] and e["event"]
+
+
+async def test_m1_zone_removed_makes_distance_unavailable_now(hass, setup_place):
+    entry, sub_id = setup_place
+    e = ids(hass, sub_id)
+    await send(hass, entry, DEST)
+    assert hass.states.get(e["distance"]).state not in ("unknown", "unavailable")
+    hass.states.async_remove("zone.home")
+    await hass.async_block_till_done()
+    assert hass.states.get(e["distance"]).state == "unavailable"

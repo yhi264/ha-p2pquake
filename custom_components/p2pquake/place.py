@@ -15,7 +15,7 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.dispatcher import async_dispatcher_connect, async_dispatcher_send
 from homeassistant.helpers.event import async_call_later
 
-from .const import EEW_ACTIVE_SECONDS, QUAKE_KEYS_MAX, SCALE_KEYS, SIGNAL_PLACE, SIGNAL_UPDATE
+from .const import DATA_QUAKE_KEYS, EEW_ACTIVE_SECONDS, QUAKE_KEYS_MAX, SCALE_KEYS, SIGNAL_PLACE, SIGNAL_UPDATE
 
 
 def _norm_pref(name: str | None) -> str:
@@ -50,7 +50,10 @@ class PlaceTracker:
         self._active: OrderedDict[str, tuple[dict, Callable[[], None]]] = OrderedDict()
         self.hypocenter: dict | None = None
         self._last_quake: dict | None = None
-        self._quake_keys: OrderedDict[str, None] = OrderedDict()
+        # Kept in hass.data so a reload of the entry does not reset "first"
+        self._quake_keys: OrderedDict[str, None] = hass.data.setdefault(DATA_QUAKE_KEYS, {}).setdefault(
+            subentry_id, OrderedDict()
+        )
         self._unsub: Callable[[], None] | None = None
 
     @callback
@@ -79,9 +82,14 @@ class PlaceTracker:
 
     @property
     def target(self) -> dict | None:
-        if not self._active:
-            return None
-        return next(reversed(self._active.values()))[0]
+        """対象中の報のうち予想震度（下限）が最大のもの。同じなら新しい方。"""
+        best: dict | None = None
+        for t, _ in reversed(self._active.values()):
+            if best is None or (t["scale_from"] if t["scale_from"] is not None else -2) > (
+                best["scale_from"] if best["scale_from"] is not None else -2
+            ):
+                best = t
+        return best
 
     @property
     def predicted_key(self) -> str:
@@ -95,6 +103,8 @@ class PlaceTracker:
         """復元した震源を入れる（今のものより新しいときだけ）。"""
         if self._newer(record):
             self.hypocenter = record
+        if record.get("source") == "quake" and (self._last_quake is None or self._is_newer(record, self._last_quake)):
+            self._last_quake = record
 
     # --- input -------------------------------------------------------------
 

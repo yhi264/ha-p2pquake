@@ -7,6 +7,7 @@ from homeassistant.const import UnitOfLength
 from homeassistant.core import HomeAssistant, State, callback
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.util import dt as dt_util
 
 from .const import CONF_SANDBOX, PREDICTED_OPTIONS, SIGNAL_STATUS, TSUNAMI_LEVELS
@@ -164,6 +165,11 @@ class PlaceDistance(PlaceEntity, RestoreSensor):
 
     async def async_added_to_hass(self) -> None:
         await super().async_added_to_hass()
+        if self._zone:
+            # Zone removed or moved: rewrite availability and distance now
+            self.async_on_remove(
+                async_track_state_change_event(self.hass, [self._zone], self._on_zone_change)
+            )
         last = await self.async_get_last_state()
         if last is None or last.attributes.get("endpoint") != self._endpoint:
             return
@@ -175,6 +181,10 @@ class PlaceDistance(PlaceEntity, RestoreSensor):
             {k: a.get(k) for k in ("source", "latitude", "longitude", "hypocenter", "magnitude", "max_scale", "event_id")}
             | {"time": t}
         )
+
+    @callback
+    def _on_zone_change(self, _event) -> None:
+        self.async_write_ha_state()
 
     @property
     def available(self) -> bool:

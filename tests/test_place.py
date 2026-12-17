@@ -165,3 +165,43 @@ async def test_hypocenter_newer_only_and_cancel_revert(hass, tracker):
     tracker.handle("eew", eew(synth.eew_cancel(real)), False)
     await hass.async_block_till_done()
     assert tracker.hypocenter["source"] == "quake" and tracker.hypocenter["time"] == parse_time(detail["time"])
+
+
+async def test_m2_restored_quake_is_cancel_fallback(hass, tracker):
+    """再起動後（復元した地震情報だけがある）に EEW が取り消されたら、復元した値に戻る。"""
+    detail = quake_pair()[1]
+    restored = {"source": "quake", "latitude": 32.5, "longitude": 130.6, "hypocenter": "熊本県熊本地方",
+                "magnitude": 3.0, "max_scale": 30, "event_id": "quake:x", "time": parse_time(detail["time"])}
+    tracker.restore_hypocenter(restored)
+    real = synth.eew_followup(load_fixture("sandbox_history_556.json")[0], 1, [])
+    real["time"] = "2026/12/09 00:00:00.000"
+    tracker.handle("eew", eew(real), False)
+    tracker.handle("eew", eew(synth.eew_cancel(real)), False)
+    await hass.async_block_till_done()
+    assert tracker.hypocenter == restored
+
+
+async def test_m3_first_survives_new_tracker_for_same_place(hass, tracker):
+    """読み込み直し（同じ場所の判定器を作り直す）をまたいでも、続きの電文は first False。"""
+    dest, detail = quake_pair()
+    tracker.handle("quake", quake(dest), False)
+    again = PlaceTracker(hass, "entry1", "sub1", {"熊本県天草・芦北"}, set())
+    got = []
+    async_dispatcher_connect(hass, SIGNAL_PLACE.format("entry1", "sub1"), lambda w, *a: w == "event" and got.append(a))
+    again.handle("quake", quake(detail), False)
+    await hass.async_block_till_done()
+    assert got[-1][1]["first"] is False
+    again.async_shutdown()
+
+
+async def test_m4_predicted_is_max_of_active(hass, tracker):
+    """2 本重なったら、対象中の報のうち予想震度が最大のものを出す（続報で下がらない）。"""
+    tracker.handle("eew", eew(KUMAMOTO_EEW), False)  # A: 5-
+    b = synth.eew_followup(KUMAMOTO_EEW, 1, [])
+    b["issue"]["eventId"] = "20261119022399"
+    b["areas"][0]["scaleFrom"] = 55
+    tracker.handle("eew", eew(b), False)  # B: 6-
+    a2 = synth.eew_followup(KUMAMOTO_EEW, 2, [])  # A again: 5-
+    tracker.handle("eew", eew(a2), False)
+    await hass.async_block_till_done()
+    assert tracker.predicted_key == "6-" and tracker.target["event_id"] == "20261119022399"
