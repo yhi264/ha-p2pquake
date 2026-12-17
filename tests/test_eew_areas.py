@@ -49,3 +49,10 @@ def test_split_city():
     all_areas = {a for v in load_eew_areas().values() for a in v}
     split = {k: v for k, v in load_city_areas().items() if len(v) > 1}
     assert split and all(set(v) <= all_areas for v in split.values())
+
+
+def test_known_city_names():
+    from custom_components.p2pquake.eew_areas import load_city_names
+
+    names = load_city_names()
+    assert names["43101"] == "熊本中央区" and names["13101"] == "東京千代田区"  # JMA の書き方

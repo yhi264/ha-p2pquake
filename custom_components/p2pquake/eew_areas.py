@@ -30,3 +30,9 @@ def load_city_areas() -> dict[str, list[str]]:
     """市町村コード 5 桁 → 細分区域名のリスト（まれに 2 つ）。同期 I/O。tools/build_city_areas.py で作る。"""
     with open(CITY_AREAS_JSON, encoding="utf-8") as f:
         return json.load(f)["cities"]
+
+
+def load_city_names() -> dict[str, str]:
+    """市町村コード 5 桁 → 市町村名（気象庁の書き方、例「熊本中央区」）。同期 I/O。"""
+    with open(CITY_AREAS_JSON, encoding="utf-8") as f:
+        return json.load(f)["names"]

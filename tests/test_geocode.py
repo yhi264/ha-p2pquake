@@ -57,3 +57,11 @@ async def test_lookup_bad_responses(hass, aioclient_mock, kind):
     with pytest.raises(LookupFailed) as e:
         await lookup(hass)
     assert e.value.reason == "network"
+
+
+async def test_lookup_rounds_coordinates(hass, aioclient_mock):
+    """市町村を決めるのに要る桁（小数 4 桁、約 10 m）だけを送る。"""
+    aioclient_mock.get(GSI_REVERSE_URL, json={"results": {"muniCd": "43101"}})
+    await lookup(hass, 32.8012345, 130.7098765)
+    (_, url, _, _), = aioclient_mock.mock_calls
+    assert dict(url.query) == {"lat": "32.8012", "lon": "130.7099"}

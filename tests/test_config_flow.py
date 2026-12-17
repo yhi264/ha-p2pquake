@@ -92,7 +92,8 @@ async def test_add_place_auto(hass, aioclient_mock, setup_entry):
     aioclient_mock.get(GSI_REVERSE_URL, json={"results": {"muniCd": "43101"}})
     r = await _choose(hass, await _start(hass, setup_entry), "area_auto")
     assert r["step_id"] == "areas" and _default(r, "areas") == ["熊本県熊本"]
-    assert "43101" in r["description_placeholders"]["result"]
+    result = r["description_placeholders"]["result"]
+    assert "熊本中央区" in result and "43101" in result and "熊本県熊本" in result
     assert aioclient_mock.call_count == 1
     r = await hass.config_entries.subentries.async_configure(r["flow_id"], {"areas": ["熊本県熊本"], "prefs": []})
     assert r["type"] == "create_entry" and r["data"]["areas"] == ["熊本県熊本"]
@@ -137,3 +138,15 @@ async def test_auto_without_zone_coordinates(hass, aioclient_mock, setup_entry):
     r = await _choose(hass, await _start(hass, setup_entry, zone="zone.nowhere"), "area_auto")
     assert r["step_id"] == "areas" and r["errors"] == {"base": "lookup_no_zone"}
     assert aioclient_mock.call_count == 0
+
+
+async def test_reconfigure_auto_clears_prefs(hass, aioclient_mock, setup_entry):
+    """自動で調べ直したら、前の「県全体で見る」は外す（別の県へ移したときに古い県が残らない）。"""
+    hass.states.async_set("zone.home", "0", ZONE)
+    await _add_place(hass, setup_entry, {**PLACE, "prefs": ["東京"]})
+    await hass.async_block_till_done()
+    (sub,) = setup_entry.subentries.values()
+    aioclient_mock.get(GSI_REVERSE_URL, json={"results": {"muniCd": "43101"}})
+    r = await _start(hass, setup_entry, source="reconfigure", subentry_id=sub.subentry_id)
+    r = await _choose(hass, r, "area_auto")
+    assert _default(r, "prefs") == []

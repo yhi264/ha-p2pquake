@@ -38,7 +38,7 @@ from .const import (
     DOMAIN,
     SUBENTRY_PLACE,
 )
-from .eew_areas import eew_pref_names, load_city_areas, load_eew_areas
+from .eew_areas import eew_pref_names, load_city_areas, load_city_names, load_eew_areas
 from .geocode import LookupFailed, async_lookup_areas
 
 
@@ -91,19 +91,21 @@ async def async_eew_tables(hass: HomeAssistant) -> tuple[dict[str, list[str]], l
     return cached
 
 
-async def async_city_table(hass: HomeAssistant) -> dict[str, list[str]]:
-    """市町村コード → 細分区域の表（1 回だけ読む）。"""
+async def async_city_table(hass: HomeAssistant) -> tuple[dict[str, list[str]], dict[str, str]]:
+    """市町村コード → 細分区域の表と市町村名（1 回だけ読む）。"""
     cached = hass.data.get(DATA_CITY_AREAS)
     if cached is None:
-        cached = hass.data[DATA_CITY_AREAS] = await hass.async_add_executor_job(load_city_areas)
+        areas = await hass.async_add_executor_job(load_city_areas)
+        names = await hass.async_add_executor_job(load_city_names)
+        cached = hass.data[DATA_CITY_AREAS] = (areas, names)
     return cached
 
 
-def _lookup_text(hass: HomeAssistant, code: str, areas: list[str]) -> str:
+def _lookup_text(hass: HomeAssistant, city: str, code: str, areas: list[str]) -> str:
     joined = "、".join(areas)
     if (hass.config.language or "").startswith("ja"):
-        return f"自動で調べた結果: 市町村コード {code} → {joined} を選びました。違っていたら直してください。"
-    return f"Looked up: municipality code {code} → {joined}. Change it if this is wrong."
+        return f"自動で調べた結果: {city}（{code}）→ {joined} を選びました。違っていたら直してください。"
+    return f"Looked up: {city} ({code}) → {joined}. Change it if this is wrong."
 
 
 class PlaceSubentryFlow(ConfigSubentryFlow):
@@ -154,15 +156,16 @@ class PlaceSubentryFlow(ConfigSubentryFlow):
         if lat is None or lon is None:
             self._errors = {"base": "lookup_no_zone"}
             return await self.async_step_areas()
+        city_areas, city_names = await async_city_table(self.hass)
         try:
-            code, areas = await async_lookup_areas(
-                async_get_clientsession(self.hass), lat, lon, await async_city_table(self.hass)
-            )
+            code, areas = await async_lookup_areas(async_get_clientsession(self.hass), lat, lon, city_areas)
         except LookupFailed as err:
             self._errors = {"base": f"lookup_{err.reason}"}
         else:
+            # The looked-up area replaces both choices (an old prefecture must not linger)
             self._areas = areas
-            self._result = _lookup_text(self.hass, code, areas)
+            self._prefs = []
+            self._result = _lookup_text(self.hass, city_names.get(code, code), code, areas)
         return await self.async_step_areas()
 
     async def async_step_area_manual(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:

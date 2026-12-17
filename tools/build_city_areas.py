@@ -88,6 +88,7 @@ def _rows(xlsx: bytes, sheet: str):
 def build(zip_bytes: bytes, source: str) -> dict:
     known = {a for v in json.loads((COMPONENT / "jma-eew-areas.json").read_text(encoding="utf-8"))["prefs"].values() for a in v}
     cities: dict[str, list[str]] = {}
+    names: dict[str, str] = {}
     area = None
     for row in _rows(_workbook(zip_bytes), SHEET):
         if row.get("B"):
@@ -97,13 +98,19 @@ def build(zip_bytes: bytes, source: str) -> dict:
             continue
         if area not in known:
             raise SystemExit(f"area not in jma-eew-areas.json: {area!r}")
+        names.setdefault(code[:5], (row.get("E") or "").strip())
         areas = cities.setdefault(code[:5], [])
         if area not in areas:
             areas.append(area)
     missing = known - {a for v in cities.values() for a in v}
     if missing:
         raise SystemExit(f"areas with no city: {sorted(missing)}")
-    return {"source": BASE_URL + source, "retrieved": datetime.date.today().isoformat(), "cities": dict(sorted(cities.items()))}
+    return {
+        "source": BASE_URL + source,
+        "retrieved": datetime.date.today().isoformat(),
+        "cities": dict(sorted(cities.items())),
+        "names": dict(sorted(names.items())),
+    }
 
 
 def main() -> None:
