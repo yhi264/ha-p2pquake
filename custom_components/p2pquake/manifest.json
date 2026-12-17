@@ -1,0 +1,15 @@
+{
+  "domain": "p2pquake",
+  "name": "P2P地震情報",
+  "codeowners": [
+    "@yhi264"
+  ],
+  "config_flow": true,
+  "documentation": "https://github.com/yhi264/ha-p2pquake",
+  "integration_type": "service",
+  "iot_class": "cloud_push",
+  "issue_tracker": "https://github.com/yhi264/ha-p2pquake/issues",
+  "requirements": [],
+  "single_config_entry": true,
+  "version": "0.6.0"
+}

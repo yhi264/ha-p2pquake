@@ -1,0 +1,65 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "P2P Earthquake Information",
+        "description": "No settings needed. Just add it."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Already configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Options",
+        "data": {
+          "sandbox": "Connect to the sandbox (test feed)",
+          "map_hours": "Hours to keep hypocenters on the map"
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "earthquake_jp": {
+        "name": "Earthquake information"
+      },
+      "tsunami_jp": {
+        "name": "Tsunami forecast",
+        "state": {
+          "none": "None",
+          "undetermined": "Undetermined",
+          "watch": "Tsunami advisory",
+          "warning": "Tsunami warning",
+          "major_warning": "Major tsunami warning"
+        }
+      },
+      "eew_jp": {
+        "name": "Earthquake early warning"
+      },
+      "eew_detection": {
+        "name": "EEW broadcast detection"
+      },
+      "userquake_evaluation": {
+        "name": "User-reported shaking"
+      },
+      "connection_status_sensor": {
+        "name": "Connection status",
+        "state": {
+          "connected": "Connected",
+          "disconnected": "Disconnected"
+        }
+      }
+    },
+    "binary_sensor": {
+      "tsunami_active": {
+        "name": "Tsunami forecast in effect"
+      },
+      "eew_active": {
+        "name": "EEW in effect"
+      }
+    }
+  }
+}

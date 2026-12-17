@@ -1,0 +1,20 @@
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.coverage
+htmlcov/
+dist/
+build/
+*.egg-info/
+.DS_Store
+.superpowers/
+
+# local only (not published)
+CLAUDE.md
+docs/superpowers/
+tests/fixtures/raw-2026-12-09/specification-v2.3.0.yaml
+tests/fixtures/raw-2026-12-09/epsp-area.csv
+tests/fixtures/raw-2026-12-09/prod_history_555.json
+tests/fixtures/raw-2026-12-09/prod_history_561.json

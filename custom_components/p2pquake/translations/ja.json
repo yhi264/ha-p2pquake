@@ -1,0 +1,65 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "P2P地震情報",
+        "description": "設定は不要です。追加するだけで動作します。"
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "すでに追加されています。"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "オプション",
+        "data": {
+          "sandbox": "サンドボックス（試験用の配信）に接続する",
+          "map_hours": "地図に震源を表示する時間（時間）"
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "earthquake_jp": {
+        "name": "地震情報"
+      },
+      "tsunami_jp": {
+        "name": "津波予報",
+        "state": {
+          "none": "なし",
+          "undetermined": "種類不明",
+          "watch": "津波注意報",
+          "warning": "津波警報",
+          "major_warning": "大津波警報"
+        }
+      },
+      "eew_jp": {
+        "name": "緊急地震速報"
+      },
+      "eew_detection": {
+        "name": "緊急地震速報の発表検出"
+      },
+      "userquake_evaluation": {
+        "name": "地震感知情報"
+      },
+      "connection_status_sensor": {
+        "name": "接続状態",
+        "state": {
+          "connected": "接続中",
+          "disconnected": "切断"
+        }
+      }
+    },
+    "binary_sensor": {
+      "tsunami_active": {
+        "name": "津波予報発表中"
+      },
+      "eew_active": {
+        "name": "緊急地震速報発表中"
+      }
+    }
+  }
+}
