@@ -18,6 +18,12 @@ def load_fixture(name: str):
         return json.load(f)
 
 
+@pytest.fixture
+def hass_config_dir(hass_tmp_config_dir: str) -> str:
+    """HA の設定ディレクトリを一時ディレクトリに（tests/testing_config を汚さない）。"""
+    return hass_tmp_config_dir
+
+
 @pytest.fixture(autouse=True)
 def auto_enable_custom_integrations(enable_custom_integrations):
     """全試験でカスタム統合を有効化。"""

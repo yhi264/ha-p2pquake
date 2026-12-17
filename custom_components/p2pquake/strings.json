@@ -61,5 +61,42 @@
         "name": "EEW in effect"
       }
     }
+  },
+  "config_subentries": {
+    "place": {
+      "entry_type": "Place to watch",
+      "initiate_flow": {
+        "user": "Add a place to watch"
+      },
+      "step": {
+        "user": {
+          "title": "Add a place to watch",
+          "description": "Pick the zone used for distances, and the EEW areas (subdivisions or prefectural forecast areas) that count as this place.",
+          "data": {
+            "name": "Name",
+            "zone": "Zone",
+            "areas": "EEW subdivision areas",
+            "prefs": "EEW prefectural forecast areas"
+          }
+        },
+        "reconfigure": {
+          "title": "Edit the place",
+          "description": "Pick the zone used for distances, and the EEW areas (subdivisions or prefectural forecast areas) that count as this place.",
+          "data": {
+            "name": "Name",
+            "zone": "Zone",
+            "areas": "EEW subdivision areas",
+            "prefs": "EEW prefectural forecast areas"
+          }
+        }
+      },
+      "error": {
+        "unknown_area": "Unknown subdivision area.",
+        "unknown_pref": "Unknown prefectural forecast area."
+      },
+      "abort": {
+        "reconfigure_successful": "Saved."
+      }
+    }
   }
 }

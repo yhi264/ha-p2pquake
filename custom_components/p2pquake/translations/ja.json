@@ -61,5 +61,42 @@
         "name": "緊急地震速報発表中"
       }
     }
+  },
+  "config_subentries": {
+    "place": {
+      "entry_type": "見る場所",
+      "initiate_flow": {
+        "user": "見る場所を追加"
+      },
+      "step": {
+        "user": {
+          "title": "見る場所を追加",
+          "description": "距離を測るゾーンと、この場所の対象とする緊急地震速報の区域（細分区域か府県予報区）を選びます。",
+          "data": {
+            "name": "名前",
+            "zone": "ゾーン",
+            "areas": "緊急地震速報の細分区域",
+            "prefs": "緊急地震速報の府県予報区"
+          }
+        },
+        "reconfigure": {
+          "title": "見る場所を変更",
+          "description": "距離を測るゾーンと、この場所の対象とする緊急地震速報の区域（細分区域か府県予報区）を選びます。",
+          "data": {
+            "name": "名前",
+            "zone": "ゾーン",
+            "areas": "緊急地震速報の細分区域",
+            "prefs": "緊急地震速報の府県予報区"
+          }
+        }
+      },
+      "error": {
+        "unknown_area": "知らない細分区域です。",
+        "unknown_pref": "知らない府県予報区です。"
+      },
+      "abort": {
+        "reconfigure_successful": "保存しました。"
+      }
+    }
   }
 }

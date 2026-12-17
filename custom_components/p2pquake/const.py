@@ -16,6 +16,12 @@ SIGNAL_STATUS = "p2pquake_status_{}"
 SIGNAL_GEO = "p2pquake_geo_{}"
 
 CONF_SANDBOX = "sandbox"
+SUBENTRY_PLACE = "place"
+CONF_ZONE = "zone"
+CONF_AREAS = "areas"
+CONF_PREFS = "prefs"
+SIGNAL_PLACE = "p2pquake_place_{}_{}"
+DATA_EEW_AREAS = "p2pquake_eew_areas"
 CONF_MAP_HOURS = "map_hours"
 DEFAULT_MAP_HOURS = 24
 

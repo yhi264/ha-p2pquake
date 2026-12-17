@@ -25,3 +25,43 @@ async def test_options_defaults_and_save(hass, setup_entry):
     assert result["type"] == "create_entry"
     await hass.async_block_till_done()
     assert setup_entry.options[CONF_MAP_HOURS] == 48
+
+
+PLACE = {"name": "Home", "zone": "zone.home", "areas": ["熊本県天草・芦北"], "prefs": []}
+
+
+async def _add_place(hass, entry, user_input):
+    r = await hass.config_entries.subentries.async_init((entry.entry_id, "place"), context={"source": "user"})
+    assert r["type"] == "form"
+    return await hass.config_entries.subentries.async_configure(r["flow_id"], user_input)
+
+
+async def test_add_place(hass, setup_entry):
+    r = await _add_place(hass, setup_entry, PLACE)
+    assert r["type"] == "create_entry"
+    await hass.async_block_till_done()
+    (sub,) = setup_entry.subentries.values()
+    assert sub.subentry_type == "place" and sub.title == "Home"
+    assert dict(sub.data) == {"zone": "zone.home", "areas": ["熊本県天草・芦北"], "prefs": []}
+
+
+async def test_reconfigure_place(hass, setup_entry):
+    await _add_place(hass, setup_entry, PLACE)
+    await hass.async_block_till_done()
+    (sub,) = setup_entry.subentries.values()
+    r = await hass.config_entries.subentries.async_init(
+        (setup_entry.entry_id, "place"), context={"source": "reconfigure", "subentry_id": sub.subentry_id}
+    )
+    assert r["type"] == "form"
+    r = await hass.config_entries.subentries.async_configure(
+        r["flow_id"], {"name": "Parents", "zone": "zone.home", "areas": [], "prefs": ["熊本"]}
+    )
+    assert r["type"] == "abort" and r["reason"] == "reconfigure_successful"
+    await hass.async_block_till_done()
+    sub = setup_entry.subentries[sub.subentry_id]
+    assert sub.title == "Parents" and dict(sub.data) == {"zone": "zone.home", "areas": [], "prefs": ["熊本"]}
+
+
+async def test_place_rejects_unknown_area(hass, setup_entry):
+    r = await _add_place(hass, setup_entry, {**PLACE, "areas": ["どこでもない"]})
+    assert r["type"] == "form" and r["errors"] == {"areas": "unknown_area"}
