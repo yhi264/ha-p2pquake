@@ -51,6 +51,26 @@
           "connected": "Connected",
           "disconnected": "Disconnected"
         }
+      },
+      "place_predicted_scale": {
+        "name": "Predicted intensity",
+        "state": {
+          "none": "None",
+          "unknown": "Unknown",
+          "0": "0",
+          "1": "1",
+          "2": "2",
+          "3": "3",
+          "4": "4",
+          "5-": "5 lower",
+          "5+": "5 upper",
+          "6-": "6 lower",
+          "6+": "6 upper",
+          "7": "7"
+        }
+      },
+      "place_distance": {
+        "name": "Distance to hypocenter"
       }
     },
     "binary_sensor": {
@@ -59,6 +79,23 @@
       },
       "eew_active": {
         "name": "EEW in effect"
+      },
+      "place_eew_target": {
+        "name": "EEW target"
+      }
+    },
+    "event": {
+      "place_event": {
+        "name": "Earthquake",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "eew": "Earthquake early warning",
+              "eew_cancel": "EEW cancelled",
+              "quake": "Earthquake information"
+            }
+          }
+        }
       }
     }
   },

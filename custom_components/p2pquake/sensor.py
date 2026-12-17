@@ -2,14 +2,16 @@
 
 from __future__ import annotations
 
-from homeassistant.components.sensor import SensorDeviceClass, SensorEntity
+from homeassistant.components.sensor import RestoreSensor, SensorDeviceClass, SensorEntity
+from homeassistant.const import UnitOfLength
 from homeassistant.core import HomeAssistant, State, callback
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.util import dt as dt_util
 
-from .const import CONF_SANDBOX, SIGNAL_STATUS, TSUNAMI_LEVELS
+from .const import CONF_SANDBOX, PREDICTED_OPTIONS, SIGNAL_STATUS, TSUNAMI_LEVELS
 from .entity import P2PQuakeEntity, attrs_from
+from .place_entity import PlaceEntity, place_subentries
 
 
 async def async_setup_entry(hass: HomeAssistant, entry, async_add_entities: AddEntitiesCallback) -> None:
@@ -23,6 +25,11 @@ async def async_setup_entry(hass: HomeAssistant, entry, async_add_entities: AddE
             ConnectionSensor(entry),
         ]
     )
+    for sid, sub in place_subentries(entry):
+        entities: list[SensorEntity] = [PlaceDistance(entry, sid, sub)]
+        if entry.runtime_data.places[sid].has_areas:
+            entities.insert(0, PlacePredictedScale(entry, sid, sub))
+        async_add_entities(entities, config_subentry_id=sid)
 
 
 class _Sensor(P2PQuakeEntity, SensorEntity):
@@ -122,3 +129,61 @@ class ConnectionSensor(_Sensor):
             "last_received": last_received,
         }
         self.async_write_ha_state()
+
+
+class PlacePredictedScale(PlaceEntity, SensorEntity):
+    """見る場所の予想震度（対象中の最も新しい報。対象外は none）。"""
+
+    suffix = "predicted_scale"
+    _attr_device_class = SensorDeviceClass.ENUM
+    _attr_options = PREDICTED_OPTIONS
+    _attr_icon = "mdi:chart-bell-curve"
+
+    @property
+    def native_value(self) -> str:
+        return self.tracker.predicted_key
+
+    @property
+    def extra_state_attributes(self) -> dict:
+        t = self.tracker.target
+        if t is None:
+            return {}
+        return {k: t[k] for k in ("scale_from", "scale_to", "arrival_time", "kind_code", "event_id")}
+
+
+class PlaceDistance(PlaceEntity, RestoreSensor):
+    """ゾーンの中心から最新の震源（緊急地震速報か地震情報）までの距離。"""
+
+    suffix = "distance"
+    _attr_device_class = SensorDeviceClass.DISTANCE
+    _attr_native_unit_of_measurement = UnitOfLength.KILOMETERS
+    _attr_suggested_display_precision = 1
+    _attr_icon = "mdi:map-marker-distance"
+
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        last = await self.async_get_last_state()
+        if last is None or last.attributes.get("endpoint") != self._endpoint:
+            return
+        a = last.attributes
+        t = dt_util.parse_datetime(a["time"]) if isinstance(a.get("time"), str) else a.get("time")
+        if a.get("latitude") is None or a.get("longitude") is None or t is None:
+            return
+        self.tracker.restore_hypocenter(
+            {k: a.get(k) for k in ("source", "latitude", "longitude", "hypocenter", "magnitude", "max_scale", "event_id")}
+            | {"time": t}
+        )
+
+    @property
+    def available(self) -> bool:
+        return self.zone_available
+
+    @property
+    def native_value(self) -> float | None:
+        h = self.tracker.hypocenter
+        return None if h is None else self.zone_distance_km(h["latitude"], h["longitude"])
+
+    @property
+    def extra_state_attributes(self) -> dict:
+        h = self.tracker.hypocenter
+        return {**(h or {}), "endpoint": self._endpoint}

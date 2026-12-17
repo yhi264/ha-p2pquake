@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
@@ -14,7 +14,10 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from .area import load_area_names
 from .client import P2PQuakeClient
 from .const import (
+    CONF_AREAS,
+    CONF_PREFS,
     CONF_SANDBOX,
+    SUBENTRY_PLACE,
     HISTORY_URL,
     JMA_TSUNAMI_URL,
     SANDBOX_HISTORY_URL,
@@ -23,8 +26,9 @@ from .const import (
     WS_URL,
 )
 from .hub import P2PQuakeHub
+from .place import PlaceTracker
 
-PLATFORMS = [Platform.SENSOR, Platform.BINARY_SENSOR, Platform.GEO_LOCATION]
+PLATFORMS = [Platform.SENSOR, Platform.BINARY_SENSOR, Platform.GEO_LOCATION, Platform.EVENT]
 
 
 @dataclass
@@ -34,6 +38,7 @@ class P2PQuakeData:
     hub: P2PQuakeHub
     client: P2PQuakeClient
     task: asyncio.Task | None = None
+    places: dict[str, PlaceTracker] = field(default_factory=dict)
 
 
 type P2PQuakeConfigEntry = ConfigEntry[P2PQuakeData]
@@ -59,6 +64,15 @@ async def async_setup_entry(hass: HomeAssistant, entry: P2PQuakeConfigEntry) -> 
         tsunami_url=SANDBOX_JMA_TSUNAMI_URL if sandbox else JMA_TSUNAMI_URL,
     )
     entry.runtime_data = P2PQuakeData(hub=hub, client=client)
+    for subentry_id, subentry in entry.subentries.items():
+        if subentry.subentry_type != SUBENTRY_PLACE:
+            continue
+        tracker = PlaceTracker(
+            hass, entry.entry_id, subentry_id,
+            set(subentry.data.get(CONF_AREAS, [])), set(subentry.data.get(CONF_PREFS, [])),
+        )
+        tracker.async_start()
+        entry.runtime_data.places[subentry_id] = tracker
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     entry.runtime_data.task = entry.async_create_background_task(hass, client.run(), "p2pquake_ws")
     entry.async_on_unload(entry.add_update_listener(_async_reload))
@@ -76,4 +90,6 @@ async def async_unload_entry(hass: HomeAssistant, entry: P2PQuakeConfigEntry) ->
         task.cancel()
         with contextlib.suppress(asyncio.CancelledError):
             await task
+    for tracker in entry.runtime_data.places.values():
+        tracker.async_shutdown()
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)

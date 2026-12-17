@@ -39,3 +39,14 @@ def test_userquake_all_areas():
     m = copy.deepcopy(next(m for m in load_fixture("prod_history_9611.json") if m["area_confidences"]))
     m["area_confidences"] = {str(c): {"confidence": 0.123456789, "count": 12, "display": "E"} for c in names}
     assert size(parse_userquake_evaluation(m, names)) < LIMIT
+
+
+def test_place_target_60_areas():
+    from custom_components.p2pquake.place import PlaceTracker
+
+    m = copy.deepcopy(load_fixture("prod_history_556.json")[0])
+    a = m["areas"][0]
+    m["areas"] = [dict(a, name=f"北海道オホーツク海側網走地方{i:02d}", pref="北海道道東") for i in range(60)]
+    target = PlaceTracker._target_dict("e1", parse_eew(m), parse_eew(m)["areas"])
+    assert len(target["matched"]) == 60
+    assert len(json.dumps(target, cls=JSONEncoder, ensure_ascii=False).encode()) < LIMIT

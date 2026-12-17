@@ -51,6 +51,26 @@
           "connected": "接続中",
           "disconnected": "切断"
         }
+      },
+      "place_predicted_scale": {
+        "name": "予想震度",
+        "state": {
+          "none": "なし",
+          "unknown": "不明",
+          "0": "震度0",
+          "1": "震度1",
+          "2": "震度2",
+          "3": "震度3",
+          "4": "震度4",
+          "5-": "震度5弱",
+          "5+": "震度5強",
+          "6-": "震度6弱",
+          "6+": "震度6強",
+          "7": "震度7"
+        }
+      },
+      "place_distance": {
+        "name": "震源までの距離"
       }
     },
     "binary_sensor": {
@@ -59,6 +79,23 @@
       },
       "eew_active": {
         "name": "緊急地震速報発表中"
+      },
+      "place_eew_target": {
+        "name": "緊急地震速報の対象"
+      }
+    },
+    "event": {
+      "place_event": {
+        "name": "地震",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "eew": "緊急地震速報",
+              "eew_cancel": "緊急地震速報の取消",
+              "quake": "地震情報"
+            }
+          }
+        }
       }
     }
   },

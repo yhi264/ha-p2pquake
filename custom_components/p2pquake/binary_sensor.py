@@ -11,10 +11,14 @@ from homeassistant.helpers.event import async_call_later
 
 from .const import EEW_ACTIVE_SECONDS
 from .entity import P2PQuakeEntity
+from .place_entity import PlaceEntity, place_subentries
 
 
 async def async_setup_entry(hass: HomeAssistant, entry, async_add_entities: AddEntitiesCallback) -> None:
     async_add_entities([TsunamiActive(entry), EewActive(entry)])
+    for sid, sub in place_subentries(entry):
+        if entry.runtime_data.places[sid].has_areas:
+            async_add_entities([PlaceEewTarget(entry, sid, sub)], config_subentry_id=sid)
 
 
 class TsunamiActive(P2PQuakeEntity, BinarySensorEntity):
@@ -98,3 +102,22 @@ class EewActive(P2PQuakeEntity, BinarySensorEntity):
             }
         else:
             self._attr_extra_state_attributes = {}
+
+
+class PlaceEewTarget(PlaceEntity, BinarySensorEntity):
+    """見る場所が緊急地震速報（警報）の対象なら on（180 秒、または取消・続報で外れるまで）。"""
+
+    suffix = "eew_target"
+    _attr_device_class = BinarySensorDeviceClass.SAFETY
+    _attr_icon = "mdi:alarm-light"
+
+    @property
+    def is_on(self) -> bool:
+        return self.tracker.target_on
+
+    @property
+    def extra_state_attributes(self) -> dict:
+        t = self.tracker.target
+        if t is None:
+            return {}
+        return {"event_id": t["event_id"], "matched": t["matched"], "arrival_time": t["arrival_time"]}
