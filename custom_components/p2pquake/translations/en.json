@@ -140,7 +140,7 @@
         },
         "areas": {
           "title": "EEW area",
-          "description": "{result}\n\nChoose the area this location is in. Without an area or prefecture, only the distance and the event are created.",
+          "description": "{result}\n\nChoose the area this location is in. If you are not sure, look up your municipality in the Japan Meteorological Agency's list \"緊急地震速報や震度情報で用いる区域の名称\". Without an area or prefecture, only the distance and the event are created.",
           "data": {
             "areas": "EEW area",
             "prefs": "Whole prefecture"

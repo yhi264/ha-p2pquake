@@ -123,6 +123,10 @@ async def test_reconfigure_auto_replaces(hass, aioclient_mock, setup_entry):
     r = await _start(hass, setup_entry, source="reconfigure", subentry_id=sub.subentry_id)
     r = await _choose(hass, r, "area_auto")
     assert _default(r, "areas") == ["熊本県熊本"]
+    r = await hass.config_entries.subentries.async_configure(r["flow_id"], {"areas": ["熊本県熊本"], "prefs": []})
+    assert r["type"] == "abort" and r["reason"] == "reconfigure_successful"
+    await hass.async_block_till_done()
+    assert dict(setup_entry.subentries[sub.subentry_id].data)["areas"] == ["熊本県熊本"]
 
 
 async def test_reconfigure_manual_keeps(hass, setup_entry):
@@ -150,3 +154,15 @@ async def test_reconfigure_auto_clears_prefs(hass, aioclient_mock, setup_entry):
     r = await _start(hass, setup_entry, source="reconfigure", subentry_id=sub.subentry_id)
     r = await _choose(hass, r, "area_auto")
     assert _default(r, "prefs") == []
+
+
+def test_wording_parity():
+    """文言: 日本語の言い回しと、英語の地域の説明に気象庁の表の案内があること。"""
+    import json
+    import pathlib
+
+    base = pathlib.Path(__file__).resolve().parents[1] / "custom_components" / "p2pquake"
+    ja = json.loads((base / "translations" / "ja.json").read_text(encoding="utf-8"))["config_subentries"]["place"]
+    en = json.loads((base / "strings.json").read_text(encoding="utf-8"))["config_subentries"]["place"]
+    assert "知らない" not in json.dumps(ja["error"], ensure_ascii=False)
+    assert "Japan Meteorological Agency" in en["step"]["areas"]["description"]
