@@ -100,6 +100,7 @@ hours_to_show: 24
 - 震源が仮定震源要素の緊急地震速報では距離を更新しません。緊急地震速報が取り消されたら、距離は直前の地震情報の値に戻ります。
 - 1 回の地震で地震情報は 2〜3 通出ます。地震ごとに 1 回だけ動かすには `first` で絞ってください。距離のセンサーの数値のトリガーは「しきい値をまたいだとき」しか動かないので、出来事ごとに動かす自動化はイベントを使ってください。
 - ゾーンを消すと距離は「利用不可」になります。
+- イベントのエンティティは、読み込み直し（場所の追加・変更、オプションの変更、再起動）で前回の出来事を戻します。そのときに動かないよう、トリガーに `not_from: ["unavailable", "unknown"]` を付けてください（下の例のとおり）。
 - 区域の表は気象庁「[緊急地震速報や震度情報で用いる区域の名称](https://www.jma.go.jp/jma/kishou/know/jishin/joho/shindo-name.html)」から作っています（`tools/build_eew_areas.py`）。
 
 例（場所の名前を「Home」、言語を英語にしたときの entity_id。実際の entity_id は場所の名前と言語で変わります）:
@@ -125,6 +126,7 @@ alias: 100 km 以内の地震で照明を点ける
 triggers:
   - trigger: state
     entity_id: event.home_earthquake
+    not_from: ["unavailable", "unknown"]
 conditions:
   - condition: template
     value_template: >-

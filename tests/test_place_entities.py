@@ -178,3 +178,18 @@ async def test_adding_place_creates_entities(hass, setup_entry):
     assert all(e.values())
     await send(hass, setup_entry, KUMAMOTO_EEW)
     assert hass.states.get(e["target"]).state == "on"
+
+
+async def test_reconfigure_to_no_areas_removes_target_entities(hass, setup_place):
+    entry, sub_id = setup_place
+    assert ids(hass, sub_id)["target"] and ids(hass, sub_id)["scale"]
+    r = await hass.config_entries.subentries.async_init(
+        (entry.entry_id, "place"), context={"source": "reconfigure", "subentry_id": sub_id}
+    )
+    await hass.config_entries.subentries.async_configure(
+        r["flow_id"], {"name": "Home", "zone": "zone.home", "areas": [], "prefs": []}
+    )
+    await hass.async_block_till_done()
+    e = ids(hass, sub_id)
+    assert e["target"] is None and e["scale"] is None
+    assert e["distance"] and e["event"]

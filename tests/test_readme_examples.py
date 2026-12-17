@@ -24,3 +24,9 @@ async def test_place_examples_are_valid_automations(hass):
     for conf in examples:
         result = await async_validate_config_item(hass, "x", conf)
         assert result is not None and result.validation_error is None, result.validation_error
+
+
+def test_event_example_ignores_restore():
+    """イベントのエンティティは読み込み直しで前回の状態を戻す。例のトリガーはそれで動かないこと。"""
+    (event_example,) = [c for c in place_examples() if c["triggers"][0]["entity_id"].startswith("event.")]
+    assert event_example["triggers"][0]["not_from"] == ["unavailable", "unknown"]

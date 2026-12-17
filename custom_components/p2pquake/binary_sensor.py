@@ -11,7 +11,7 @@ from homeassistant.helpers.event import async_call_later
 
 from .const import EEW_ACTIVE_SECONDS
 from .entity import P2PQuakeEntity
-from .place_entity import PlaceEntity, place_subentries
+from .place_entity import PlaceEntity, place_subentries, remove_place_entity
 
 
 async def async_setup_entry(hass: HomeAssistant, entry, async_add_entities: AddEntitiesCallback) -> None:
@@ -19,6 +19,8 @@ async def async_setup_entry(hass: HomeAssistant, entry, async_add_entities: AddE
     for sid, sub in place_subentries(entry):
         if entry.runtime_data.places[sid].has_areas:
             async_add_entities([PlaceEewTarget(entry, sid, sub)], config_subentry_id=sid)
+        else:
+            remove_place_entity(hass, "binary_sensor", sid, PlaceEewTarget.suffix)
 
 
 class TsunamiActive(P2PQuakeEntity, BinarySensorEntity):

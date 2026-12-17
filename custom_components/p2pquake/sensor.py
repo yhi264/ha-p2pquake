@@ -11,7 +11,7 @@ from homeassistant.util import dt as dt_util
 
 from .const import CONF_SANDBOX, PREDICTED_OPTIONS, SIGNAL_STATUS, TSUNAMI_LEVELS
 from .entity import P2PQuakeEntity, attrs_from
-from .place_entity import PlaceEntity, place_subentries
+from .place_entity import PlaceEntity, place_subentries, remove_place_entity
 
 
 async def async_setup_entry(hass: HomeAssistant, entry, async_add_entities: AddEntitiesCallback) -> None:
@@ -29,6 +29,8 @@ async def async_setup_entry(hass: HomeAssistant, entry, async_add_entities: AddE
         entities: list[SensorEntity] = [PlaceDistance(entry, sid, sub)]
         if entry.runtime_data.places[sid].has_areas:
             entities.insert(0, PlacePredictedScale(entry, sid, sub))
+        else:
+            remove_place_entity(hass, "sensor", sid, PlacePredictedScale.suffix)
         async_add_entities(entities, config_subentry_id=sid)
 
 

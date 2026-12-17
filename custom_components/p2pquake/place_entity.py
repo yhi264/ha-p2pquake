@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from homeassistant.core import callback
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity import Entity
@@ -14,6 +15,14 @@ from .const import CONF_SANDBOX, CONF_ZONE, DOMAIN, SIGNAL_PLACE, SUBENTRY_PLACE
 def place_subentries(entry):
     """entry の見る場所（subentry_id, subentry）。"""
     return [(sid, sub) for sid, sub in entry.subentries.items() if sub.subentry_type == SUBENTRY_PLACE]
+
+
+def remove_place_entity(hass, platform: str, subentry_id: str, suffix: str) -> None:
+    """作らなくなった場所のエンティティを登録簿から消す（区域を空にする再設定のあと）。"""
+    reg = er.async_get(hass)
+    entity_id = reg.async_get_entity_id(platform, DOMAIN, f"{subentry_id}_{suffix}")
+    if entity_id is not None:
+        reg.async_remove(entity_id)
 
 
 class PlaceEntity(Entity):
