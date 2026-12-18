@@ -11,6 +11,7 @@ from homeassistant.core import State
 from pytest_homeassistant.common import MockConfigEntry, mock_restore_cache
 
 from custom_components.p2pquake.const import DOMAIN
+from custom_components.p2pquake.entity import attrs_from
 from custom_components.p2pquake.parse import merge_quake, parse_quake
 
 HOKKAIDO = load_fixture("prod_2026-12-18_hokkaido_551.json")
@@ -99,3 +100,13 @@ async def test_merge_continues_after_restart(hass, fake_client):
     await hass.async_block_till_done()
     s = hass.states.get(SENSOR)
     assert s.state == "震度5強 北海道東方沖 M7.2" and s.attributes["points_total"] == 31
+
+
+def test_detail_points_survive_several_later_prompts():
+    """各地の震度 → 震度速報 → 震源の情報 → 震度速報: 830 点が速報の点に置き換わらない。"""
+    detail = parse_quake(_by_type("DetailScale"))
+    m = merge_quake(detail, parse_quake(_by_type("ScalePrompt", 3)))
+    m = merge_quake(m, parse_quake(_by_type("Destination")))
+    m = merge_quake(m, parse_quake(_by_type("ScalePrompt", 4)))
+    assert m["points_total"] == 830 and m["issue_type"] == "ScalePrompt"
+    assert "scale_source" not in attrs_from(m)

@@ -100,12 +100,18 @@ def merge_quake(prev: dict | None, new: dict) -> dict:
     if new.get("hypocenter") is None and new.get("latitude") is None and prev.get("hypocenter") is not None:
         for k in _HYPO_KEYS:
             merged[k] = prev.get(k)
+    # Which report type the scale group came from (not an attribute; after a restart the
+    # restored issue_type stands in)
+    prev_source = prev.get("scale_source") or prev.get("issue_type")
     keep_prev_scale = new.get("max_scale") is None or (
-        new.get("issue_type") == "ScalePrompt" and prev.get("issue_type") in _FULL_SCALE_TYPES
+        new.get("issue_type") == "ScalePrompt" and prev_source in _FULL_SCALE_TYPES
     )
     if keep_prev_scale and prev.get("max_scale") is not None:
         for k in _SCALE_KEYS:
             merged[k] = prev.get(k)
+        merged["scale_source"] = prev_source
+    else:
+        merged["scale_source"] = new.get("issue_type")
     for k in ("domestic_tsunami", "foreign_tsunami"):
         if new.get(k) in _TSUNAMI_UNSTATED and prev.get(k) not in _TSUNAMI_UNSTATED:
             merged[k] = prev.get(k)

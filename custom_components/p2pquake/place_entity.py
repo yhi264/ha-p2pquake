@@ -14,11 +14,16 @@ from homeassistant.util.location import distance
 from .const import CONF_SANDBOX, CONF_ZONE, DOMAIN, SIGNAL_PLACE, SUBENTRY_PLACE
 from .entity import HUB_IDENTIFIER
 
+def supports_via_device_id(cls) -> bool:
+    """DeviceInfo が via_device_id を持つか（HA 2026.8 の TypedDict から。後の版は dataclass）。"""
+    if dataclasses.is_dataclass(cls):
+        return "via_device_id" in {f.name for f in dataclasses.fields(cls)}
+    return "via_device_id" in getattr(cls, "__annotations__", {})
+
+
 # HA 2026.8+ links devices by registry id (via_device_id); the identifier tuple
 # (via_device) is deprecated and removed in 2027.8. Older HA only knows via_device.
-_HAS_VIA_DEVICE_ID = dataclasses.is_dataclass(DeviceInfo) and "via_device_id" in {
-    f.name for f in dataclasses.fields(DeviceInfo)
-}
+_HAS_VIA_DEVICE_ID = supports_via_device_id(DeviceInfo)
 
 
 def _via_hub(entry) -> dict:

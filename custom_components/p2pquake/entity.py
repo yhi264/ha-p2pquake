@@ -55,7 +55,7 @@ def _revive_times(value: Any, key: str | None = None) -> Any:
 
 
 # Keys of parsed dicts that are not exposed as attributes
-_HIDDEN_KEYS = {"id", "summary"}
+_HIDDEN_KEYS = {"id", "summary", "scale_source"}
 
 
 def attrs_from(parsed: dict) -> dict[str, Any]:

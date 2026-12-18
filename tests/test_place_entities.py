@@ -95,6 +95,30 @@ async def test_place_device_links_to_hub_without_deprecated_via_device(hass, fak
     assert "deprecated `via_device`" not in caplog.text
 
 
+def test_via_device_branch_for_older_home_assistant(monkeypatch):
+    """via_device_id を持たない HA（2026.8 より前）では従来の via_device を渡す。"""
+    from types import SimpleNamespace
+    from typing import TypedDict
+
+    from custom_components.p2pquake import place_entity
+
+    class Old(TypedDict, total=False):  # HA 2026.1–2026.7
+        via_device: tuple[str, str]
+
+    class New(TypedDict, total=False):  # HA 2026.8–
+        via_device: tuple[str, str]
+        via_device_id: str
+
+    assert not place_entity.supports_via_device_id(Old)
+    assert place_entity.supports_via_device_id(New)
+    assert place_entity.supports_via_device_id(dr.DeviceInfo)  # this HA (dataclass)
+    entry = SimpleNamespace(runtime_data=SimpleNamespace(hub_device_id="abc"))
+    monkeypatch.setattr(place_entity, "_HAS_VIA_DEVICE_ID", False)
+    assert place_entity._via_hub(entry) == {"via_device": (DOMAIN, "p2pquake_ws")}
+    monkeypatch.setattr(place_entity, "_HAS_VIA_DEVICE_ID", True)
+    assert place_entity._via_hub(entry) == {"via_device_id": "abc"}
+
+
 async def test_eew_flows_to_entities(hass, setup_place):
     entry, sub_id = setup_place
     e = ids(hass, sub_id)
