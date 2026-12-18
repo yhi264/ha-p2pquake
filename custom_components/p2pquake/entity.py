@@ -12,11 +12,16 @@ from homeassistant.util import dt as dt_util
 
 from .const import CONF_SANDBOX, DOMAIN, SIGNAL_UPDATE
 
+HUB_IDENTIFIER = (DOMAIN, "p2pquake_ws")
+HUB_NAME = "P2P地震情報"
+HUB_MANUFACTURER = "P2PQuake"
+HUB_MODEL = "WebSocket API v2"
+
 DEVICE_INFO = DeviceInfo(
-    identifiers={(DOMAIN, "p2pquake_ws")},
-    name="P2P地震情報",
-    manufacturer="P2PQuake",
-    model="WebSocket API v2",
+    identifiers={HUB_IDENTIFIER},
+    name=HUB_NAME,
+    manufacturer=HUB_MANUFACTURER,
+    model=HUB_MODEL,
 )
 
 # Attributes HA adds itself; never restored as ours

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import dataclasses
+
 from homeassistant.core import callback
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.device_registry import DeviceInfo
@@ -10,6 +12,21 @@ from homeassistant.helpers.entity import Entity
 from homeassistant.util.location import distance
 
 from .const import CONF_SANDBOX, CONF_ZONE, DOMAIN, SIGNAL_PLACE, SUBENTRY_PLACE
+from .entity import HUB_IDENTIFIER
+
+# HA 2026.8+ links devices by registry id (via_device_id); the identifier tuple
+# (via_device) is deprecated and removed in 2027.8. Older HA only knows via_device.
+_HAS_VIA_DEVICE_ID = dataclasses.is_dataclass(DeviceInfo) and "via_device_id" in {
+    f.name for f in dataclasses.fields(DeviceInfo)
+}
+
+
+def _via_hub(entry) -> dict:
+    """地点のデバイスを親（P2P地震情報）につなぐ DeviceInfo の引数。"""
+    hub_device_id = getattr(entry.runtime_data, "hub_device_id", None)
+    if _HAS_VIA_DEVICE_ID:
+        return {"via_device_id": hub_device_id} if hub_device_id else {}
+    return {"via_device": HUB_IDENTIFIER}
 
 
 def place_subentries(entry):
@@ -43,7 +60,7 @@ class PlaceEntity(Entity):
             name=subentry.title,
             manufacturer="P2PQuake",
             model="Place",
-            via_device=(DOMAIN, "p2pquake_ws"),
+            **_via_hub(entry),
         )
         self._endpoint = "sandbox" if entry.options.get(CONF_SANDBOX) else "production"
 

@@ -82,6 +82,19 @@ async def test_place_entities_created(hass, setup_place):
     assert hass.states.get(e["scale"]).state == "none"
 
 
+async def test_place_device_links_to_hub_without_deprecated_via_device(hass, fake_client, caplog):
+    """地点のデバイスは親（P2P地震情報）に via_device_id でつながり、非推奨の via_device を使わない（HA 2027.8 で廃止）。"""
+    hass.states.async_set("zone.home", "0", {"latitude": 32.80, "longitude": 130.71, "radius": 100})
+    entry = make_entry(hass)
+    sub_id = await setup(hass, entry)
+    devreg = dr.async_get(hass)
+    hub = devreg.async_get_device_by_identifier((DOMAIN, "p2pquake_ws"), entry.entry_id)
+    place = devreg.async_get_device_by_identifier((DOMAIN, sub_id), entry.entry_id)
+    assert hub is not None and place is not None
+    assert place.via_device_id == hub.id
+    assert "deprecated `via_device`" not in caplog.text
+
+
 async def test_eew_flows_to_entities(hass, setup_place):
     entry, sub_id = setup_place
     e = ids(hass, sub_id)
