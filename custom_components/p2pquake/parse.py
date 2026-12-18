@@ -60,6 +60,62 @@ def _mag_text(mag: float | None) -> str | None:
     return f"M{mag:.1f}" if mag is not None else None
 
 
+def _quake_summary(issue_type: str | None, max_scale_text: str | None, hypo_name: str | None,
+                   mag: float | None) -> str:
+    """地震情報の要約。震源の無い震度速報だけ「震源調査中」と書く。"""
+    if issue_type == "Foreign":
+        summary = _join("遠地", hypo_name, _mag_text(mag))
+    elif issue_type == "ScalePrompt" and hypo_name is None:
+        summary = _join(max_scale_text, "震源調査中")
+    else:
+        summary = _join(max_scale_text, hypo_name, _mag_text(mag))
+    return summary or ISSUE_TYPE_TEXT.get(issue_type, "地震情報")
+
+
+# Groups of parsed 551 fields that travel together when merging reports of one quake
+_HYPO_KEYS = ("hypocenter", "latitude", "longitude", "depth_km", "magnitude")
+_SCALE_KEYS = ("max_scale", "max_scale_text", "points", "points_total", "max_scale_by_pref")
+# Issue types whose observation points are the full list (a later prompt is narrower)
+_FULL_SCALE_TYPES = ("DetailScale", "ScaleAndDestination")
+# Tsunami values that mean "not stated in this report"
+_TSUNAMI_UNSTATED = (None, "Checking", "Unknown")
+
+
+def _same_quake(prev: dict, new: dict) -> bool:
+    if prev.get("origin_time") is None or prev.get("origin_time") != new.get("origin_time"):
+        return False
+    a, b = prev.get("hypocenter"), new.get("hypocenter")
+    return a is None or b is None or a == b
+
+
+def merge_quake(prev: dict | None, new: dict) -> dict:
+    """同じ地震の前の地震情報に、新しい 551 を重ねる（全国の地震センサー用）。
+
+    震度速報には震源・M・津波の欄が無く、震源に関する情報には震度が無い。その電文に
+    無い値は前の値を残す。発表の種類・時刻などは新しい電文のもの。別の地震なら new のまま。
+    """
+    if prev is None or not _same_quake(prev, new):
+        return new
+    merged = dict(new)
+    if new.get("hypocenter") is None and new.get("latitude") is None and prev.get("hypocenter") is not None:
+        for k in _HYPO_KEYS:
+            merged[k] = prev.get(k)
+    keep_prev_scale = new.get("max_scale") is None or (
+        new.get("issue_type") == "ScalePrompt" and prev.get("issue_type") in _FULL_SCALE_TYPES
+    )
+    if keep_prev_scale and prev.get("max_scale") is not None:
+        for k in _SCALE_KEYS:
+            merged[k] = prev.get(k)
+    for k in ("domestic_tsunami", "foreign_tsunami"):
+        if new.get(k) in _TSUNAMI_UNSTATED and prev.get(k) not in _TSUNAMI_UNSTATED:
+            merged[k] = prev.get(k)
+            merged[f"{k}_text"] = prev.get(f"{k}_text")
+    merged["summary"] = _quake_summary(
+        merged.get("issue_type"), merged.get("max_scale_text"), merged.get("hypocenter"), merged.get("magnitude")
+    )
+    return merged
+
+
 def parse_quake(msg: dict) -> dict:
     """551（地震情報）を正規化する。"""
     issue = msg.get("issue") or {}
@@ -95,14 +151,7 @@ def parse_quake(msg: dict) -> dict:
     ]
 
     max_scale_text = scale_text(max_scale)
-    if issue_type == "ScalePrompt":
-        summary = _join(max_scale_text, "震源調査中")
-    elif issue_type == "Foreign":
-        summary = _join("遠地", hypo_name, _mag_text(mag))
-    else:
-        summary = _join(max_scale_text, hypo_name, _mag_text(mag))
-    if not summary:
-        summary = ISSUE_TYPE_TEXT.get(issue_type, "地震情報")
+    summary = _quake_summary(issue_type, max_scale_text, hypo_name, mag)
 
     domestic = eq.get("domesticTsunami")
     foreign = eq.get("foreignTsunami")

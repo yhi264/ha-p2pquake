@@ -12,13 +12,14 @@ from homeassistant.util import dt as dt_util
 
 from .const import CONF_SANDBOX, PREDICTED_OPTIONS, SIGNAL_STATUS, TSUNAMI_LEVELS
 from .entity import P2PQuakeEntity, attrs_from
+from .parse import merge_quake
 from .place_entity import PlaceEntity, place_subentries, remove_place_entity
 
 
 async def async_setup_entry(hass: HomeAssistant, entry, async_add_entities: AddEntitiesCallback) -> None:
     async_add_entities(
         [
-            SummarySensor(entry, "p2p_earthquake_jp", "quake", "mdi:earth"),
+            QuakeSensor(entry),
             TsunamiSensor(entry),
             SummarySensor(entry, "p2p_eew_jp", "eew", "mdi:alarm-light"),
             EewDetectionSensor(entry),
@@ -56,6 +57,23 @@ class SummarySensor(_Sensor):
     def _apply(self, parsed: dict, backfill: bool) -> None:
         self._attr_native_value = parsed["summary"][:255]
         self._attr_extra_state_attributes = attrs_from(parsed)
+
+
+class QuakeSensor(SummarySensor):
+    """地震情報。同じ地震の 551 を重ね、その電文に無い値（震度速報の震源・津波など）で前の値を消さない。"""
+
+    def __init__(self, entry) -> None:
+        super().__init__(entry, "p2p_earthquake_jp", "quake", "mdi:earth")
+        self._quake: dict | None = None
+
+    def _restore(self, last: State) -> None:
+        super()._restore(last)
+        self._quake = dict(self._attr_extra_state_attributes)
+
+    @callback
+    def _apply(self, parsed: dict, backfill: bool) -> None:
+        self._quake = merge_quake(self._quake, parsed)
+        super()._apply(self._quake, backfill)
 
 
 class TsunamiSensor(_Sensor):
